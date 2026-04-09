@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Upload - DocScanner{% endblock %}
+
+{% block content %}
+<div class="upload-page">
+    <h1>Scan Document</h1>
+
+    <form method="POST" enctype="multipart/form-data" id="uploadForm">
+        <!-- Camera / File Input -->
+        <div class="upload-zone" id="dropZone">
+            <div class="upload-icon">+</div>
+            <p class="upload-text">Tap to take a photo or choose a file</p>
+            <p class="upload-hint">Supports PDF, PNG, JPG, TIFF, BMP</p>
+
+            <!-- Hidden file input with camera support -->
+            <input type="file" name="file" id="fileInput"
+                   accept="image/*,.pdf"
+                   capture="environment"
+                   class="file-input-hidden">
+        </div>
+
+        <!-- File preview -->
+        <div id="filePreview" class="file-preview hidden">
+            <img id="previewImage" src="" alt="Preview">
+            <div id="previewName" class="preview-name"></div>
+            <button type="button" class="btn btn-small" onclick="clearFile()">Change</button>
+        </div>
+
+        <!-- Category selection -->
+        <div class="form-group">
+            <label for="category">Category</label>
+            <select name="category" id="category">
+                <option value="auto">Auto-detect</option>
+                {% for value, label in categories %}
+                <option value="{{ value }}">{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <!-- Tags -->
+        <div class="form-group">
+            <label for="tags">Tags (optional)</label>
+            <input type="text" name="tags" id="tags" placeholder="e.g. 2025, urgent, acme">
+        </div>
+
+        <!-- Notes -->
+        <div class="form-group">
+            <label for="notes">Notes (optional)</label>
+            <textarea name="notes" id="notes" rows="2" placeholder="Any notes about this document"></textarea>
+        </div>
+
+        <!-- Upload progress -->
+        <div id="uploadProgress" class="progress-bar hidden">
+            <div id="progressFill" class="progress-fill"></div>
+            <span id="progressText">Uploading...</span>
+        </div>
+
+        <!-- Submit -->
+        <button type="submit" class="btn btn-primary btn-large" id="submitBtn" disabled>
+            Upload & Scan
+        </button>
+    </form>
+</div>
+{% endblock %}

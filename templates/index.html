@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}Dashboard - DocScanner{% endblock %}
+
+{% block content %}
+<div class="dashboard">
+    <h1>Document Dashboard</h1>
+
+    <!-- Quick Upload Button -->
+    <a href="{{ url_for('main.upload') }}" class="btn btn-primary btn-large upload-cta">
+        + Scan Document
+    </a>
+
+    <!-- Stats Cards -->
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-number">{{ stats.total_documents }}</div>
+            <div class="stat-label">Total Documents</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-number">{{ stats.drive_synced }}</div>
+            <div class="stat-label">Synced to Drive</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-number">{{ stats.drive_pending }}</div>
+            <div class="stat-label">Pending Upload</div>
+        </div>
+        <div class="stat-card {% if stats.drive_failed > 0 %}stat-warning{% endif %}">
+            <div class="stat-number">{{ stats.drive_failed }}</div>
+            <div class="stat-label">Failed</div>
+        </div>
+    </div>
+
+    <!-- Category Breakdown -->
+    {% if stats.by_category %}
+    <div class="section">
+        <h2>By Category</h2>
+        <div class="category-grid">
+            {% for cat, count in stats.by_category.items() %}
+            <a href="{{ url_for('main.documents', category=cat) }}" class="category-card">
+                <div class="category-icon">{{ cat[0]|upper }}</div>
+                <div class="category-name">{{ cat|title }}</div>
+                <div class="category-count">{{ count }}</div>
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Storage -->
+    <div class="section">
+        <h2>Storage Used</h2>
+        <p class="storage-info">
+            {% set mb = (stats.total_size_bytes / 1048576)|round(1) %}
+            {{ mb }} MB across {{ stats.total_documents }} documents
+        </p>
+    </div>
+
+    <!-- Recent Documents -->
+    {% if recent %}
+    <div class="section">
+        <h2>Recent Documents</h2>
+        <div class="doc-list">
+            {% for doc in recent %}
+            <a href="{{ url_for('main.document_detail', doc_id=doc.id) }}" class="doc-item">
+                <div class="doc-icon">{{ doc.category[0]|upper }}</div>
+                <div class="doc-info">
+                    <div class="doc-name">{{ doc.filename }}</div>
+                    <div class="doc-meta">{{ doc.category|title }} &middot; {{ doc.date_scanned[:10] }}</div>
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

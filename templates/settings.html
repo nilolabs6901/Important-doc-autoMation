@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+{% block title %}Settings - DocScanner{% endblock %}
+
+{% block content %}
+<div class="settings-page">
+    <h1>Settings</h1>
+
+    <!-- Tab Navigation -->
+    <div class="tab-nav">
+        <a href="{{ url_for('main.settings', tab='general') }}"
+           class="tab {% if active_tab == 'general' or not active_tab %}active{% endif %}">General</a>
+        <a href="{{ url_for('main.settings', tab='drive') }}"
+           class="tab {% if active_tab == 'drive' %}active{% endif %}">Google Drive</a>
+        <a href="{{ url_for('main.settings', tab='backup') }}"
+           class="tab {% if active_tab == 'backup' %}active{% endif %}">Backup</a>
+    </div>
+
+    <!-- General Tab -->
+    {% if active_tab == 'general' or not active_tab %}
+    <div class="tab-content">
+        <h2>Storage Statistics</h2>
+        {% if stats %}
+        <div class="settings-info">
+            <div class="info-row">
+                <span>Total Documents</span>
+                <span>{{ stats.total_documents }}</span>
+            </div>
+            <div class="info-row">
+                <span>Total Storage</span>
+                <span>{{ (stats.total_size_bytes / 1048576)|round(1) }} MB</span>
+            </div>
+            <div class="info-row">
+                <span>Drive Synced</span>
+                <span>{{ stats.drive_synced }}</span>
+            </div>
+            <div class="info-row">
+                <span>Pending Upload</span>
+                <span>{{ stats.drive_pending }}</span>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    <!-- Google Drive Tab -->
+    {% if active_tab == 'drive' %}
+    <div class="tab-content">
+        <h2>Google Drive Connection</h2>
+
+        <div class="connection-status">
+            {% if drive_authenticated %}
+            <div class="status-badge status-ok">Connected</div>
+            <p>Your Google Drive is connected. Documents will be automatically uploaded.</p>
+            {% elif drive_configured %}
+            <div class="status-badge status-pending">Not Authenticated</div>
+            <p>Credentials file found. Click below to authenticate.</p>
+            <form method="POST" action="{{ url_for('main.drive_auth') }}">
+                <button type="submit" class="btn btn-primary">Connect Google Drive</button>
+            </form>
+            {% else %}
+            <div class="status-badge status-error">Not Configured</div>
+            <p>To connect Google Drive:</p>
+            <ol class="setup-steps">
+                <li>Go to the <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener">Google Cloud Console</a></li>
+                <li>Create a project and enable the Google Drive API</li>
+                <li>Create OAuth 2.0 credentials (Desktop app type)</li>
+                <li>Download the JSON and save it as <code>credentials/client_secret.json</code></li>
+                <li>Come back here and click "Connect Google Drive"</li>
+            </ol>
+            {% endif %}
+        </div>
+
+        {% if drive_authenticated %}
+        <div class="section">
+            <h3>Sync Pending Documents</h3>
+            <p>{{ stats.drive_pending if stats else 0 }} documents waiting to be uploaded.</p>
+            <form method="POST" action="{{ url_for('main.drive_sync') }}">
+                <button type="submit" class="btn btn-primary">Sync Now</button>
+            </form>
+        </div>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    <!-- Backup Tab -->
+    {% if active_tab == 'backup' %}
+    <div class="tab-content">
+        <h2>Backup & Export</h2>
+
+        <!-- Full Export -->
+        <div class="section">
+            <h3>Full Encrypted Export</h3>
+            <p>Create an encrypted archive of all your documents and database. Store it on an external drive or another cloud service for maximum protection.</p>
+            <form method="POST" action="{{ url_for('main.backup_export') }}">
+                <div class="form-group">
+                    <label for="passphrase">Encryption Passphrase</label>
+                    <input type="password" name="passphrase" id="passphrase" placeholder="Enter a strong passphrase" required>
+                    <p class="form-hint">Remember this passphrase! It is needed to restore your backup.</p>
+                </div>
+                <button type="submit" class="btn btn-primary">Create Export</button>
+            </form>
+        </div>
+
+        <!-- Verification -->
+        <div class="section">
+            <h3>Verify Integrity</h3>
+            <p>Check that all documents are intact locally and synced to Google Drive.</p>
+            <a href="{{ url_for('main.backup_verify') }}" class="btn">Run Verification</a>
+        </div>
+
+        {% if verify_report %}
+        <div class="section">
+            <h3>Verification Report</h3>
+            <div class="verify-report">
+                <div class="info-row">
+                    <span>Total Documents</span>
+                    <span>{{ verify_report.total }}</span>
+                </div>
+                <div class="info-row">
+                    <span>Local OK</span>
+                    <span class="text-ok">{{ verify_report.local_ok }}</span>
+                </div>
+                <div class="info-row">
+                    <span>Local Missing</span>
+                    <span class="text-error">{{ verify_report.local_missing }}</span>
+                </div>
+                <div class="info-row">
+                    <span>Local Corrupted</span>
+                    <span class="text-error">{{ verify_report.local_corrupted }}</span>
+                </div>
+                <div class="info-row">
+                    <span>Drive OK</span>
+                    <span class="text-ok">{{ verify_report.drive_ok }}</span>
+                </div>
+                <div class="info-row">
+                    <span>Drive Missing</span>
+                    <span class="text-error">{{ verify_report.drive_missing }}</span>
+                </div>
+                <div class="info-row">
+                    <span>Not Uploaded</span>
+                    <span>{{ verify_report.drive_not_uploaded }}</span>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

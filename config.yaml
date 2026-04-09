@@ -1,0 +1,39 @@
+app:
+  name: "DocScanner"
+  storage_dir: "./storage"
+  log_level: "INFO"
+  secret_key: "change-me-in-production"
+
+scanner:
+  tesseract_cmd: null
+  languages:
+    - "eng"
+  pdf_dpi: 300
+  supported_formats:
+    - ".pdf"
+    - ".png"
+    - ".jpg"
+    - ".jpeg"
+    - ".tiff"
+    - ".bmp"
+
+classifier:
+  confidence_threshold: 0.3
+  custom_keywords: {}
+
+drive:
+  root_folder_name: "ImportantDocs"
+  credentials_file: "./credentials/client_secret.json"
+  token_file: "./credentials/token.json"
+  organize_by_year: false
+  scopes:
+    - "https://www.googleapis.com/auth/drive.file"
+
+backup:
+  encryption_salt_file: "./credentials/salt.bin"
+  auto_encrypt: true
+  export_dir: "./storage/backups/exports"
+  max_versions: 10
+
+database:
+  path: "./storage/db/docscanner.db"
