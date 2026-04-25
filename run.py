@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """DocScanner — Start the web application."""
 
+from dotenv import load_dotenv
+load_dotenv()
+
 from docscanner.app import create_app
 
 app = create_app()
