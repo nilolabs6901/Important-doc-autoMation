@@ -2,7 +2,7 @@ app:
   name: "DocScanner"
   storage_dir: "./storage"
   log_level: "INFO"
-  secret_key: "change-me-in-production"
+  # secret_key: set via DOCSCANNER_SECRET_KEY env var (auto-generated if not set)
 
 scanner:
   tesseract_cmd: null
@@ -37,3 +37,10 @@ backup:
 
 database:
   path: "./storage/db/docscanner.db"
+
+# Telegram notifications (optional)
+# 1. Message @BotFather on Telegram → /newbot → copy the token
+# 2. Message your bot, then visit https://api.telegram.org/bot<TOKEN>/getUpdates to find your chat_id
+telegram:
+  bot_token: ""   # or set DOCSCANNER_TELEGRAM_BOT_TOKEN env var
+  chat_id: ""     # or set DOCSCANNER_TELEGRAM_CHAT_ID env var

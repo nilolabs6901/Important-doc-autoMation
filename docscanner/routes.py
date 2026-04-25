@@ -22,6 +22,7 @@ from .backup import create_encrypted_backup, create_full_export
 from .classifier import classify_document
 from .drive import DriveClient
 from .models import Category
+from .notifications import TelegramNotifier
 from .scanner import compute_checksum, scan_document
 
 logger = logging.getLogger(__name__)
@@ -43,6 +44,29 @@ def _get_drive_client():
         token_file=cfg.drive_token_file,
         scopes=cfg.drive_scopes,
     )
+
+
+def _get_notifier():
+    cfg = _get_config()
+    return TelegramNotifier(cfg.telegram_bot_token, cfg.telegram_chat_id)
+
+
+# --- Health Check ---
+
+@bp.route("/health")
+def health():
+    db = _get_db()
+    try:
+        count = db.count_documents()
+        drive = _get_drive_client()
+        return jsonify({
+            "status": "healthy",
+            "documents": count,
+            "drive_configured": drive.is_configured,
+            "drive_authenticated": drive.is_authenticated,
+        })
+    except Exception as e:
+        return jsonify({"status": "unhealthy", "error": str(e)}), 500
 
 
 # --- Dashboard ---
@@ -146,6 +170,7 @@ def upload():
         doc_id = db.insert_document(doc)
 
         # Auto-upload to Google Drive
+        drive_synced = False
         drive = _get_drive_client()
         if drive.is_authenticated:
             try:
@@ -153,15 +178,19 @@ def upload():
                     stored_path, category, cfg.drive_root_folder_name
                 )
                 db.update_drive_sync(doc_id, file_id, folder_id, drive_checksum)
-                flash(f"Document uploaded and synced to Google Drive!", "success")
+                drive_synced = True
+                flash("Document uploaded and synced to Google Drive!", "success")
             except Exception as e:
                 db.set_drive_error(doc_id, str(e))
                 logger.error("Drive upload failed: %s", e)
                 flash(f"Saved locally. Drive upload failed: {e}", "warning")
+                notifier = _get_notifier()
+                notifier.notify_drive_failure(doc.filename, str(e))
         else:
             flash("Document saved locally. Connect Google Drive in Settings to enable cloud backup.", "info")
 
         # Auto-encrypt backup
+        encrypted = False
         passphrase = os.environ.get("DOCSCANNER_BACKUP_KEY")
         if cfg.auto_encrypt and passphrase:
             try:
@@ -178,8 +207,19 @@ def upload():
                     checksum_sha256=backup_checksum,
                     encrypted=True,
                 ))
+                encrypted = True
             except Exception as e:
                 logger.error("Auto-backup failed: %s", e)
+
+        # Telegram notification
+        notifier = _get_notifier()
+        notifier.notify_document_scanned(
+            filename=doc.filename,
+            category=category,
+            page_count=page_count,
+            drive_synced=drive_synced,
+            encrypted=encrypted,
+        )
 
         return redirect(url_for("main.document_detail", doc_id=doc_id))
 
@@ -418,6 +458,8 @@ def backup_export():
             cfg.export_dir, passphrase, cfg.encryption_salt_file,
         )
         flash(f"Export created: {Path(archive_path).name}", "success")
+        notifier = _get_notifier()
+        notifier.notify_backup_export(Path(archive_path).name)
     except Exception as e:
         flash(f"Export failed: {e}", "error")
 

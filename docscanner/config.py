@@ -1,6 +1,7 @@
 """Configuration loader — reads config.yaml with environment variable overrides."""
 
 import os
+import secrets
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import List, Optional
@@ -13,7 +14,7 @@ class AppConfig:
     name: str = "DocScanner"
     storage_dir: str = "./storage"
     log_level: str = "INFO"
-    secret_key: str = "change-me-in-production"
+    secret_key: str = ""
 
     # Scanner
     tesseract_cmd: Optional[str] = None
@@ -41,6 +42,10 @@ class AppConfig:
     auto_encrypt: bool = True
     export_dir: str = "./storage/backups/exports"
     max_versions: int = 10
+
+    # Telegram
+    telegram_bot_token: str = ""
+    telegram_chat_id: str = ""
 
     # Database
     database_path: str = "./storage/db/docscanner.db"
@@ -83,6 +88,8 @@ def load_config(config_path: str = "config.yaml") -> AppConfig:
             "export_dir": backup.get("export_dir", "./storage/backups/exports"),
             "max_versions": backup.get("max_versions", 10),
             "database_path": database.get("path", "./storage/db/docscanner.db"),
+            "telegram_bot_token": raw.get("telegram", {}).get("bot_token", ""),
+            "telegram_chat_id": raw.get("telegram", {}).get("chat_id", ""),
         }
 
     # Environment variable overrides
@@ -92,10 +99,15 @@ def load_config(config_path: str = "config.yaml") -> AppConfig:
         "DOCSCANNER_SECRET_KEY": "secret_key",
         "DOCSCANNER_DB_PATH": "database_path",
         "DOCSCANNER_DRIVE_ROOT": "drive_root_folder_name",
+        "DOCSCANNER_TELEGRAM_BOT_TOKEN": "telegram_bot_token",
+        "DOCSCANNER_TELEGRAM_CHAT_ID": "telegram_chat_id",
     }
     for env_key, config_key in env_map.items():
         val = os.environ.get(env_key)
         if val is not None:
             data[config_key] = val
 
-    return AppConfig(**data)
+    config = AppConfig(**data)
+    if not config.secret_key or config.secret_key == "change-me-in-production":
+        config.secret_key = secrets.token_hex(32)
+    return config

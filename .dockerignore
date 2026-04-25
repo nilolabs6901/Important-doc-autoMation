@@ -1,0 +1,11 @@
+.git
+__pycache__
+*.pyc
+storage/documents/*
+storage/backups/*
+storage/db/*
+credentials/*.json
+credentials/token.json
+credentials/salt.bin
+.env
+.venv
